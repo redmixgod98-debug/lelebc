@@ -1,0 +1,1337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>New Year 2027 Countdown</title>
+  <style>
+    :root {
+      --bg-top: #070b1a;
+      --bg-bottom: #141028;
+      --glass-bg: rgba(18, 22, 48, 0.66);
+      --glass-border: rgba(246, 224, 179, 0.22);
+      --text-main: #f7f4ec;
+      --text-muted: #b9c2de;
+      --gold-1: #fff3d1;
+      --gold-2: #e7c272;
+      --gold-3: #c28e2b;
+      --crimson: #ff4d6d;
+      --radius-lg: 24px;
+      --radius-md: 16px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      color: var(--text-main);
+      background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+      overflow-x: hidden;
+    }
+
+    .scene {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 20px;
+      background:
+        radial-gradient(circle at 50% 6%, rgba(231, 194, 114, 0.16), transparent 45%),
+        radial-gradient(circle at 16% 82%, rgba(255, 77, 109, 0.16), transparent 45%),
+        radial-gradient(circle at 86% 78%, rgba(56, 189, 248, 0.12), transparent 42%),
+        linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bottom) 100%);
+    }
+
+    #fxCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 1;
+      cursor: crosshair;
+      touch-action: manipulation;
+    }
+
+    .ui-layer {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      pointer-events: none;
+    }
+
+    .interactive {
+      pointer-events: auto;
+    }
+
+    .glass {
+      background: var(--glass-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--glass-border);
+      box-shadow: 0 20px 45px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    .error-banner {
+      display: none;
+      margin-bottom: 14px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      border: 1px solid rgba(255, 77, 109, 0.65);
+      background: rgba(90, 12, 32, 0.78);
+      color: #ffe4ea;
+      font-size: 13px;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .error-banner.show {
+      display: flex;
+    }
+
+    .error-close {
+      border: 1px solid rgba(255, 228, 234, 0.35);
+      background: transparent;
+      color: #ffe4ea;
+      border-radius: var(--radius-pill);
+      padding: 4px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 600;
+      letter-spacing: 0.03em;
+    }
+
+    .dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--gold-2);
+      box-shadow: 0 0 12px var(--gold-2);
+    }
+
+    .zone-group {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      background: rgba(5, 9, 24, 0.48);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .zone-btn {
+      border: 0;
+      background: transparent;
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .zone-btn[aria-pressed="true"] {
+      background: rgba(231, 194, 114, 0.24);
+      color: var(--gold-1);
+      box-shadow: inset 0 0 0 1px rgba(231, 194, 114, 0.45);
+    }
+
+    .main {
+      margin: auto;
+      padding: 28px 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 22px;
+    }
+
+    .banner {
+      display: none;
+      width: 100%;
+      max-width: 840px;
+      padding: 26px 24px;
+      border-radius: var(--radius-lg);
+      border-color: rgba(255, 77, 109, 0.58);
+      background: linear-gradient(155deg, rgba(44, 10, 28, 0.84), rgba(18, 22, 48, 0.82));
+      box-shadow: 0 0 44px rgba(255, 77, 109, 0.25), 0 0 28px rgba(231, 194, 114, 0.16);
+      animation: bannerPop 0.35s ease-out;
+    }
+
+    .banner.active {
+      display: block;
+    }
+
+    @keyframes bannerPop {
+      from { opacity: 0; transform: translateY(-8px) scale(0.98); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    .banner h2 {
+      margin: 8px 0 10px;
+      font-size: clamp(1.65rem, 4.4vw, 3.15rem);
+      line-height: 1.08;
+      font-weight: 900;
+      letter-spacing: 0.02em;
+      background: linear-gradient(120deg, #fff3d1 0%, #ff6b8b 48%, #e7c272 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      text-shadow: 0 0 24px rgba(255, 77, 109, 0.25);
+    }
+
+    .hero-kicker {
+      font-size: 12px;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold-2);
+      margin: 0;
+    }
+
+    .roast-headline {
+      margin: 0 0 10px;
+      font-size: clamp(2.15rem, 7.2vw, 4.9rem);
+      line-height: 0.98;
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      background: linear-gradient(110deg, #ff4d6d 0%, #ffd166 45%, #f472b6 78%, #fff3d1 100%);
+      background-size: 200% auto;
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      filter: drop-shadow(0 0 24px rgba(255, 77, 109, 0.35));
+      animation: roastShift 5.5s ease-in-out infinite alternate;
+    }
+
+    @keyframes roastShift {
+      0% { background-position: 0% 50%; transform: translateY(0); }
+      100% { background-position: 100% 50%; transform: translateY(-2px); }
+    }
+
+    .roast-subline {
+      margin: 0 0 10px;
+      font-size: clamp(1rem, 2.8vw, 1.55rem);
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      color: var(--gold-1);
+      text-shadow: 0 0 18px rgba(231, 194, 114, 0.28);
+    }
+
+    .inline-note {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      font-size: 12.5px;
+      color: #ffe4ea;
+      background: rgba(255, 77, 109, 0.16);
+      border: 1px solid rgba(255, 77, 109, 0.36);
+    }
+
+    .creator-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+
+    .creator-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 15px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      color: var(--text-main);
+      text-decoration: none;
+      margin-bottom: 0;
+      transition: transform 0.18s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .creator-badge:hover {
+      transform: translateY(-1px);
+      border-color: rgba(244, 114, 182, 0.65);
+      box-shadow: 0 10px 26px rgba(244, 114, 182, 0.22);
+    }
+
+    .creator-label {
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    .creator-handle {
+      color: var(--gold-1);
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .ig-icon {
+      width: 17px;
+      height: 17px;
+      flex: 0 0 auto;
+    }
+
+    .dev-credit {
+      margin: 0;
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .hero-title {
+      margin: 6px 0;
+      font-size: clamp(2.3rem, 6.2vw, 4.3rem);
+      line-height: 1.05;
+      font-weight: 700;
+      background: linear-gradient(135deg, #ffffff 0%, var(--gold-1) 45%, var(--gold-2) 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+    }
+
+    .hero-sub {
+      margin: 0;
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .grid {
+      width: 100%;
+      max-width: 900px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    @media (max-width: 720px) {
+      .grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .card {
+      padding: 26px 16px;
+      border-radius: var(--radius-lg);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: transform 0.2s ease, border-color 0.2s ease;
+    }
+
+    .card.pulse {
+      transform: translateY(-2px) scale(1.015);
+      border-color: rgba(231, 194, 114, 0.52);
+    }
+
+    .num {
+      font-size: clamp(2.6rem, 7vw, 4.6rem);
+      font-weight: 700;
+      line-height: 1;
+      font-variant-numeric: tabular-nums;
+      color: var(--gold-1);
+      text-shadow: 0 0 28px rgba(231, 194, 114, 0.35);
+    }
+
+    .label {
+      margin-top: 10px;
+      font-size: 12px;
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+
+    .custom-row {
+      display: none;
+      align-items: center;
+      gap: 10px;
+      padding: 12px 16px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+    }
+
+    .custom-row.active {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    input[type="datetime-local"] {
+      background: rgba(6, 10, 26, 0.85);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 13px;
+    }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      padding: 14px 18px;
+      border-radius: var(--radius-lg);
+    }
+
+    .btn {
+      border: 1px solid rgba(246, 224, 179, 0.25);
+      background: rgba(255, 255, 255, 0.06);
+      color: var(--text-main);
+      padding: 10px 16px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.15s ease, background 0.2s ease, border-color 0.2s ease;
+    }
+
+    .btn:hover {
+      background: rgba(255, 255, 255, 0.13);
+      border-color: rgba(246, 224, 179, 0.5);
+    }
+
+    .btn:active {
+      transform: scale(0.97);
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, var(--gold-1), var(--gold-2));
+      color: #0a1024;
+      border-color: transparent;
+      font-weight: 600;
+    }
+
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #ffffff, var(--gold-2));
+    }
+
+    .btn[aria-pressed="true"] {
+      background: rgba(255, 77, 109, 0.24);
+      border-color: rgba(255, 77, 109, 0.72);
+      color: #ffe4ea;
+    }
+
+    .volume-wrap {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 12px;
+      border-radius: var(--radius-pill);
+      background: rgba(5, 9, 24, 0.48);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    input[type="range"] {
+      width: 88px;
+      accent-color: var(--gold-2);
+      cursor: pointer;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      opacity: 0;
+      z-index: 20;
+      padding: 10px 18px;
+      border-radius: var(--radius-pill);
+      font-size: 13px;
+      color: var(--gold-1);
+      pointer-events: none;
+      transition: opacity 0.25s ease, transform 0.25s ease;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--text-muted);
+      padding: 8px 0;
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fxCanvas" aria-hidden="true"></canvas>
+
+  <div class="scene">
+    <div class="ui-layer interactive">
+      <div id="errorBanner" class="error-banner" role="alert" aria-live="assertive">
+        <span id="errorText">Audio or graphics fallback active.</span>
+        <button type="button" class="error-close" id="errorCloseBtn">Dismiss</button>
+      </div>
+
+      <header class="topbar glass">
+        <div class="brand">
+          <span class="dot" aria-hidden="true"></span>
+          <span id="headerTitle">New Year 2027</span>
+        </div>
+
+        <div class="zone-group" role="group" aria-label="Target timezone selector">
+          <button type="button" class="zone-btn" data-zone="local" aria-pressed="true">Local</button>
+          <button type="button" class="zone-btn" data-zone="ist" aria-pressed="false">IST</button>
+          <button type="button" class="zone-btn" data-zone="utc" aria-pressed="false">UTC</button>
+          <button type="button" class="zone-btn" data-zone="custom" aria-pressed="false">Custom</button>
+        </div>
+      </header>
+    </div>
+
+    <main class="ui-layer main">
+      <section id="banner" class="banner glass interactive" aria-live="polite">
+        <div class="hero-kicker" id="bannerTag">Midnight Celebration · Happy New Year 2027</div>
+        <h2 id="bannerTitle">cxud ja 2k26 ab 2k27 ki bari far dengue bc</h2>
+        <p class="hero-sub" id="bannerSub">Happy New Year 2027 — tap anywhere on the sky for fireworks and confetti.</p>
+      </section>
+
+      <div>
+        <h1 class="roast-headline">SABSE GHATIYA SALL THA BC PTA NHI ISS KYA HOGA</h1>
+        <p class="roast-subline">LEKIN MAZE TO KARENGE HI ISKI BEHEN KA BHAI</p>
+        <p class="inline-note">sabse ghatiya sal tha bc pta nhi iss bar kya hoga fir happy new year</p>
+        <div class="creator-wrap">
+          <a
+            class="creator-badge glass"
+            href="https://www.instagram.com/paswan_kishan_01/"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="Made by Instagram @paswan_kishan_01"
+          >
+            <span class="creator-label">Made by</span>
+            <svg class="ig-icon" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="igGrad" x1="2" y1="22" x2="22" y2="2" gradientUnits="userSpaceOnUse">
+                  <stop offset="0%" stop-color="#f58529" />
+                  <stop offset="50%" stop-color="#dd2a7b" />
+                  <stop offset="100%" stop-color="#8134af" />
+                </linearGradient>
+              </defs>
+              <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="url(#igGrad)" stroke-width="2.2" />
+              <circle cx="12" cy="12" r="4.2" stroke="url(#igGrad)" stroke-width="2.2" />
+              <circle cx="17.4" cy="6.6" r="1.3" fill="url(#igGrad)" />
+            </svg>
+            <span class="creator-handle">@paswan_kishan_01</span>
+          </a>
+          <p class="dev-credit">SASTA BEROJGAR DEVLOPER WHI JO ID KA NAAM HAI JISKE STORY YE AAYE HO</p>
+        </div>
+        <p class="hero-kicker" id="kickerText">Counting Down To January 1, 2027</p>
+        <h2 class="hero-title">New Year Countdown</h2>
+        <p class="hero-sub" id="targetDesc">Local Midnight</p>
+      </div>
+
+      <section class="grid interactive" aria-label="Countdown timer">
+        <div class="card glass" id="cardDays">
+          <span class="num" id="days">00</span>
+          <span class="label">Days</span>
+        </div>
+        <div class="card glass" id="cardHours">
+          <span class="num" id="hours">00</span>
+          <span class="label">Hours</span>
+        </div>
+        <div class="card glass" id="cardMinutes">
+          <span class="num" id="minutes">00</span>
+          <span class="label">Minutes</span>
+        </div>
+        <div class="card glass" id="cardSeconds">
+          <span class="num" id="seconds">00</span>
+          <span class="label">Seconds</span>
+        </div>
+      </section>
+
+      <div id="customRow" class="custom-row glass interactive">
+        <label for="customInput">Custom target:</label>
+        <input id="customInput" type="datetime-local" />
+      </div>
+
+      <section class="controls glass interactive" aria-label="Celebration and audio controls">
+        <button type="button" class="btn btn-primary" id="launchBtn">Launch Firework</button>
+        <button type="button" class="btn" id="previewBtn" aria-pressed="false">Celebration Preview</button>
+        <button type="button" class="btn" id="shareBtn">Copy Share Link</button>
+        <button type="button" class="btn" id="soundBtn" aria-pressed="false">Sound: Off</button>
+        <div class="volume-wrap">
+          <label for="volumeSlider">Vol</label>
+          <input type="range" id="volumeSlider" min="0" max="100" value="70" />
+        </div>
+        <button type="button" class="btn" id="padBtn" aria-pressed="false">Ambient Pad: Off</button>
+        <button type="button" class="btn" id="testAudioBtn">Test Audio</button>
+      </section>
+      <section id="banner" class="banner glass interactive" aria-live="polite">
+        <div class="hero-kicker" id="bannerTag">Midnight Celebration · Happy New Year 2027</div>
+        <h2 id="bannerTitle">cxud ja 2k26 ab 2k27 ki bari far dengue bc</h2>
+        <p class="hero-sub" id="bannerSub">Countdown complete — tap anywhere on the sky for fireworks and confetti.</p>
+      </section>
+
+    </main>
+
+    <footer class="ui-layer footer interactive">
+      <a
+        href="https://www.instagram.com/paswan_kishan_01/"
+        target="_blank"
+        rel="noopener noreferrer"
+        style="color: inherit; text-decoration: none;"
+      >
+        Made by
+        <svg class="ig-icon" style="vertical-align: -3px; margin: 0 2px;" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="2.5" y="2.5" width="19" height="19" rx="5.5" stroke="#e7c272" stroke-width="2.2" />
+          <circle cx="12" cy="12" r="4.2" stroke="#e7c272" stroke-width="2.2" />
+          <circle cx="17.4" cy="6.6" r="1.3" fill="#e7c272" />
+        </svg>
+        <strong style="color: var(--gold-1);">@paswan_kishan_01</strong>
+      </a>
+      · Click or tap anywhere on the sky to launch fireworks.
+    </footer>
+  </div>
+
+  <div id="toast" class="toast glass" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const POST_COUNTDOWN_TEXT = 'cxud ja 2k26 ab 2k27 ki bari far dengue bc';
+
+      const storage = {
+        get(key) {
+          try { return window.localStorage.getItem(key); } catch (_) { return null; }
+        },
+        set(key, value) {
+          try { window.localStorage.setItem(key, value); } catch (_) {}
+        }
+      };
+
+      const els = {
+        canvas: document.getElementById('fxCanvas'),
+        errorBanner: document.getElementById('errorBanner'),
+        errorText: document.getElementById('errorText'),
+        errorCloseBtn: document.getElementById('errorCloseBtn'),
+        headerTitle: document.getElementById('headerTitle'),
+        kickerText: document.getElementById('kickerText'),
+        targetDesc: document.getElementById('targetDesc'),
+        days: document.getElementById('days'),
+        hours: document.getElementById('hours'),
+        minutes: document.getElementById('minutes'),
+        seconds: document.getElementById('seconds'),
+        cardSeconds: document.getElementById('cardSeconds'),
+        banner: document.getElementById('banner'),
+        bannerTag: document.getElementById('bannerTag'),
+        bannerTitle: document.getElementById('bannerTitle'),
+        customRow: document.getElementById('customRow'),
+        customInput: document.getElementById('customInput'),
+        launchBtn: document.getElementById('launchBtn'),
+        previewBtn: document.getElementById('previewBtn'),
+        shareBtn: document.getElementById('shareBtn'),
+        soundBtn: document.getElementById('soundBtn'),
+        volumeSlider: document.getElementById('volumeSlider'),
+        padBtn: document.getElementById('padBtn'),
+        testAudioBtn: document.getElementById('testAudioBtn'),
+        zoneButtons: Array.from(document.querySelectorAll('.zone-btn'))
+      };
+
+      function showFallbackError(msg) {
+        try {
+          if (!els.errorBanner || !els.errorText) return;
+          els.errorText.textContent = msg;
+          els.errorBanner.classList.add('show');
+        } catch (_) {}
+      }
+
+      if (els.errorCloseBtn) {
+        els.errorCloseBtn.addEventListener('click', () => {
+          els.errorBanner.classList.remove('show');
+        });
+      }
+
+      function showToast(msg) {
+        const toast = document.getElementById('toast');
+        if (!toast) return;
+        toast.textContent = msg;
+        toast.classList.add('show');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => toast.classList.remove('show'), 2200);
+      }
+
+      const state = {
+        zone: 'local',
+        targetYear: 2027,
+        customMs: null,
+        targetMs: 0,
+        previewMidnight: false,
+        reachedMidnight: false,
+        lastBeepSecond: null,
+        lastSecondText: '',
+        soundOn: false,
+        volume: 0.7,
+        padOn: false
+      };
+
+      // Resilient Web Audio API sound engine
+      const audio = (() => {
+        let ctx = null;
+        let masterGain = null;
+        let padTimer = null;
+        let chordIdx = 0;
+        let lastBurst = 0;
+        let lastWhoosh = 0;
+
+        const CHORDS = [
+          [261.63, 329.63, 392.0, 493.88],
+          [220.0, 261.63, 329.63, 392.0],
+          [174.61, 220.0, 261.63, 349.23],
+          [196.0, 246.94, 293.66, 392.0]
+        ];
+
+        function ensure(force) {
+          if (!state.soundOn && !force) return null;
+          try {
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) {
+              showFallbackError('Web Audio API is not supported in this browser.');
+              return null;
+            }
+            if (!ctx) {
+              ctx = new AudioCtx();
+              masterGain = ctx.createGain();
+              masterGain.gain.value = state.volume;
+              masterGain.connect(ctx.destination);
+            }
+            if (ctx.state === 'suspended') {
+              ctx.resume().catch(() => {});
+            }
+            return ctx;
+          } catch (err) {
+            showFallbackError('Audio engine fallback: ' + (err && err.message ? err.message : 'unavailable'));
+            return null;
+          }
+        }
+
+        function setVolume(v) {
+          state.volume = Math.max(0, Math.min(1, v));
+          storage.set('ny_vol', String(Math.round(state.volume * 100)));
+          if (masterGain && ctx) {
+            try { masterGain.gain.setTargetAtTime(state.volume, ctx.currentTime, 0.03); } catch (_) {}
+          }
+        }
+
+        function tick(finalSec) {
+          const c = ensure(false);
+          if (!c) return;
+          try {
+            const now = c.currentTime;
+            const osc = c.createOscillator();
+            const g = c.createGain();
+            osc.type = finalSec ? 'triangle' : 'sine';
+            osc.frequency.setValueAtTime(finalSec ? 1046.5 : 680, now);
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(finalSec ? 0.32 : 0.18, now + 0.015);
+            g.gain.exponentialRampToValueAtTime(0.001, now + (finalSec ? 0.45 : 0.14));
+            osc.connect(g);
+            g.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + (finalSec ? 0.48 : 0.16));
+          } catch (_) {}
+        }
+
+        function whoosh() {
+          const c = ensure(false);
+          if (!c) return;
+          try {
+            const now = c.currentTime;
+            if (now - lastWhoosh < 0.09) return;
+            lastWhoosh = now;
+            const len = Math.floor(c.sampleRate * 0.35);
+            const buf = c.createBuffer(1, len, c.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.sin((i / len) * Math.PI);
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            const filter = c.createBiquadFilter();
+            filter.type = 'bandpass';
+            filter.frequency.setValueAtTime(300, now);
+            filter.frequency.exponentialRampToValueAtTime(2200, now + 0.32);
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.001, now);
+            g.gain.exponentialRampToValueAtTime(0.14, now + 0.06);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+            src.connect(filter);
+            filter.connect(g);
+            g.connect(masterGain);
+            src.start(now);
+          } catch (_) {}
+        }
+
+        function burst() {
+          const c = ensure(false);
+          if (!c) return;
+          try {
+            const now = c.currentTime;
+            if (now - lastBurst < 0.09) return;
+            lastBurst = now;
+            const len = Math.floor(c.sampleRate * 0.55);
+            const buf = c.createBuffer(1, len, c.sampleRate);
+            const ch = buf.getChannelData(0);
+            for (let i = 0; i < len; i++) ch[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 1.8);
+            const src = c.createBufferSource();
+            src.buffer = buf;
+            const g = c.createGain();
+            g.gain.setValueAtTime(0.22, now);
+            g.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+            src.connect(g);
+            g.connect(masterGain);
+            src.start(now);
+
+            const osc = c.createOscillator();
+            const og = c.createGain();
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(140, now);
+            osc.frequency.exponentialRampToValueAtTime(38, now + 0.3);
+            og.gain.setValueAtTime(0.24, now);
+            og.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+            osc.connect(og);
+            og.connect(masterGain);
+            osc.start(now);
+            osc.stop(now + 0.34);
+          } catch (_) {}
+        }
+
+        function fanfare() {
+          const c = ensure(false);
+          if (!c) return;
+          try {
+            const now = c.currentTime;
+            const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5];
+            notes.forEach((f, i) => {
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = 'triangle';
+              osc.frequency.setValueAtTime(f, now + i * 0.12);
+              g.gain.setValueAtTime(0.001, now + i * 0.12);
+              g.gain.exponentialRampToValueAtTime(0.18, now + i * 0.12 + 0.03);
+              g.gain.exponentialRampToValueAtTime(0.001, now + i * 0.12 + 1.2);
+              osc.connect(g);
+              g.connect(masterGain);
+              osc.start(now + i * 0.12);
+              osc.stop(now + i * 0.12 + 1.25);
+            });
+
+            // Shimmer overtone
+            const shim = c.createOscillator();
+            const sg = c.createGain();
+            shim.type = 'sine';
+            shim.frequency.setValueAtTime(2093, now + 0.35);
+            sg.gain.setValueAtTime(0.001, now + 0.35);
+            sg.gain.exponentialRampToValueAtTime(0.06, now + 0.55);
+            sg.gain.exponentialRampToValueAtTime(0.001, now + 2.2);
+            shim.connect(sg);
+            sg.connect(masterGain);
+            shim.start(now + 0.35);
+            shim.stop(now + 2.25);
+          } catch (_) {}
+        }
+
+        function playChord() {
+          const c = ensure(false);
+          if (!c || !state.padOn) return;
+          try {
+            const chord = CHORDS[chordIdx % CHORDS.length];
+            chordIdx++;
+            const now = c.currentTime;
+            chord.forEach((freq) => {
+              const osc = c.createOscillator();
+              const g = c.createGain();
+              osc.type = 'sine';
+              osc.frequency.setValueAtTime(freq, now);
+              g.gain.setValueAtTime(0.001, now);
+              g.gain.linearRampToValueAtTime(0.045, now + 1.1);
+              g.gain.exponentialRampToValueAtTime(0.001, now + 3.8);
+              osc.connect(g);
+              g.connect(masterGain);
+              osc.start(now);
+              osc.stop(now + 3.9);
+            });
+          } catch (_) {}
+        }
+
+        function setPad(enabled) {
+          state.padOn = enabled;
+          clearInterval(padTimer);
+          padTimer = null;
+          if (enabled) {
+            if (!state.soundOn) setSound(true);
+            ensure(true);
+            playChord();
+            padTimer = setInterval(playChord, 3600);
+          }
+          els.padBtn.setAttribute('aria-pressed', String(enabled));
+          els.padBtn.textContent = enabled ? 'Ambient Pad: On' : 'Ambient Pad: Off';
+        }
+
+        function setSound(enabled) {
+          state.soundOn = enabled;
+          if (enabled) ensure(true);
+          else setPad(false);
+          els.soundBtn.setAttribute('aria-pressed', String(enabled));
+          els.soundBtn.textContent = enabled ? 'Sound: On' : 'Sound: Off';
+        }
+
+        function demo() {
+          setSound(true);
+          tick(false);
+          setTimeout(() => tick(false), 450);
+          setTimeout(() => tick(true), 900);
+          setTimeout(() => {
+            fx.launchSalvo(3);
+            fanfare();
+          }, 1350);
+        }
+
+        return { ensure, setVolume, setSound, setPad, tick, whoosh, burst, fanfare, demo };
+      })();
+
+      // Auto-unlock audio on first user gesture
+      function unlockAudioOnce() {
+        try {
+          if (state.soundOn) audio.ensure(true);
+        } catch (_) {}
+        window.removeEventListener('pointerdown', unlockAudioOnce);
+        window.removeEventListener('keydown', unlockAudioOnce);
+      }
+      window.addEventListener('pointerdown', unlockAudioOnce, { passive: true });
+      window.addEventListener('keydown', unlockAudioOnce, { passive: true });
+
+      // Canvas fireworks & confetti with DPR scaling
+      const fx = (() => {
+        const ctx = els.canvas && els.canvas.getContext ? els.canvas.getContext('2d') : null;
+        const colors = ['#fff3d1', '#e7c272', '#ff4d6d', '#f472b6', '#7dd3fc', '#c084fc'];
+        const rockets = [];
+        const sparks = [];
+        const confetti = [];
+        let w = 0;
+        let h = 0;
+        let tickCount = 0;
+
+        function resize() {
+          if (!ctx || !els.canvas) return;
+          try {
+            const dpr = Math.min(window.devicePixelRatio || 1, 2);
+            w = Math.max(1, window.innerWidth);
+            h = Math.max(1, window.innerHeight);
+            els.canvas.width = Math.floor(w * dpr);
+            els.canvas.height = Math.floor(h * dpr);
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          } catch (err) {
+            showFallbackError('Canvas resize fallback: ' + (err && err.message ? err.message : 'error'));
+          }
+        }
+
+        function spawnRocket(tx, ty) {
+          const sx = w * (0.15 + Math.random() * 0.7);
+          const sy = h + 8;
+          const dx = typeof tx === 'number' ? tx : w * (0.15 + Math.random() * 0.7);
+          const dy = typeof ty === 'number' ? ty : h * (0.14 + Math.random() * 0.35);
+          rockets.push({
+            x: sx,
+            y: sy,
+            vx: (dx - sx) / 38,
+            vy: (dy - sy) / 38,
+            dx,
+            dy,
+            color: colors[Math.floor(Math.random() * colors.length)]
+          });
+          audio.whoosh();
+        }
+
+        function explode(x, y, color) {
+          for (let i = 0; i < 48; i++) {
+            const a = (Math.PI * 2 * i) / 48 + (Math.random() - 0.5) * 0.2;
+            const spd = 1.5 + Math.random() * 4.4;
+            sparks.push({
+              x,
+              y,
+              vx: Math.cos(a) * spd,
+              vy: Math.sin(a) * spd,
+              alpha: 1,
+              size: 1.5 + Math.random() * 2,
+              color
+            });
+          }
+          audio.burst();
+        }
+
+        function spawnConfetti(count) {
+          for (let i = 0; i < count; i++) {
+            confetti.push({
+              x: Math.random() * w,
+              y: -16 - Math.random() * h * 0.25,
+              w: 5 + Math.random() * 5,
+              h: 3 + Math.random() * 4,
+              vx: (Math.random() - 0.5) * 2.2,
+              vy: 1.5 + Math.random() * 2.8,
+              rot: Math.random() * Math.PI * 2,
+              vr: (Math.random() - 0.5) * 0.16,
+              color: colors[Math.floor(Math.random() * colors.length)]
+            });
+          }
+        }
+
+        function launchAt(x, y) {
+          spawnRocket(x, y);
+          spawnConfetti(18);
+        }
+
+        function launchSalvo(count) {
+          for (let i = 0; i < count; i++) {
+            setTimeout(() => spawnRocket(), i * 180);
+          }
+          spawnConfetti(48);
+        }
+
+        function loop() {
+          try {
+            if (ctx && w && h) {
+              ctx.globalCompositeOperation = 'destination-out';
+              ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
+              ctx.fillRect(0, 0, w, h);
+              ctx.globalCompositeOperation = 'lighter';
+
+              for (let i = rockets.length - 1; i >= 0; i--) {
+                const r = rockets[i];
+                r.x += r.vx;
+                r.y += r.vy;
+                r.vy += 0.035;
+                ctx.fillStyle = r.color;
+                ctx.beginPath();
+                ctx.arc(r.x, r.y, 2.4, 0, Math.PI * 2);
+                ctx.fill();
+                if (Math.hypot(r.dx - r.x, r.dy - r.y) < 18 || r.vy > 0) {
+                  explode(r.x, r.y, r.color);
+                  rockets.splice(i, 1);
+                }
+              }
+
+              for (let i = sparks.length - 1; i >= 0; i--) {
+                const s = sparks[i];
+                s.x += s.vx;
+                s.y += s.vy;
+                s.vx *= 0.985;
+                s.vy = s.vy * 0.985 + 0.055;
+                s.alpha -= 0.016;
+                if (s.alpha <= 0) {
+                  sparks.splice(i, 1);
+                  continue;
+                }
+                ctx.globalAlpha = s.alpha;
+                ctx.fillStyle = s.color;
+                ctx.beginPath();
+                ctx.arc(s.x, s.y, s.size, 0, Math.PI * 2);
+                ctx.fill();
+              }
+
+              ctx.globalCompositeOperation = 'source-over';
+              ctx.globalAlpha = 0.9;
+              for (let i = confetti.length - 1; i >= 0; i--) {
+                const c = confetti[i];
+                c.x += c.vx + Math.sin(c.y * 0.02) * 0.4;
+                c.y += c.vy;
+                c.rot += c.vr;
+                if (c.y > h + 20) {
+                  confetti.splice(i, 1);
+                  continue;
+                }
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.rotate(c.rot);
+                ctx.fillStyle = c.color;
+                ctx.fillRect(-c.w / 2, -c.h / 2, c.w, c.h);
+                ctx.restore();
+              }
+              ctx.globalAlpha = 1;
+
+              if (state.reachedMidnight || state.previewMidnight) {
+                tickCount++;
+                if (tickCount % 55 === 0) spawnRocket();
+                if (tickCount % 150 === 0) spawnConfetti(32);
+              }
+            }
+          } catch (_) {}
+          requestAnimationFrame(loop);
+        }
+
+        window.addEventListener('resize', resize);
+        resize();
+        requestAnimationFrame(loop);
+
+        return { launchAt, launchSalvo };
+      })();
+
+      function formatLocalDatetime(ms) {
+        const d = new Date(ms);
+        const p = (n) => String(n).padStart(2, '0');
+        return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+      }
+
+      function computeTarget() {
+        const now = new Date();
+        state.targetYear = now.getUTCFullYear() >= 2026 && now.getUTCMonth() === 11 && now.getUTCDate() === 31
+          ? now.getUTCFullYear() + 1
+          : now.getFullYear() + 1;
+
+        if (state.zone === 'custom' && state.customMs) {
+          state.targetMs = state.customMs;
+          const d = new Date(state.targetMs);
+          els.headerTitle.textContent = 'Custom Countdown';
+          els.kickerText.textContent = 'Counting Down To Custom Target';
+          els.targetDesc.textContent = d.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' });
+        } else if (state.zone === 'ist') {
+          state.targetMs = Date.UTC(state.targetYear - 1, 11, 31, 18, 30, 0, 0);
+          els.headerTitle.textContent = `New Year ${state.targetYear} · IST`;
+          els.kickerText.textContent = `Counting Down To January 1, ${state.targetYear} (IST)`;
+          els.targetDesc.textContent = 'India Standard Time (UTC+05:30)';
+        } else if (state.zone === 'utc') {
+          state.targetMs = Date.UTC(state.targetYear, 0, 1, 0, 0, 0, 0);
+          els.headerTitle.textContent = `New Year ${state.targetYear} · UTC`;
+          els.kickerText.textContent = `Counting Down To January 1, ${state.targetYear} (UTC)`;
+          els.targetDesc.textContent = 'Coordinated Universal Time (UTC)';
+        } else {
+          state.targetMs = new Date(state.targetYear, 0, 1, 0, 0, 0, 0).getTime();
+          const tz = Intl.DateTimeFormat().resolvedOptions().timeZone || 'Local Time';
+          els.headerTitle.textContent = `New Year ${state.targetYear}`;
+          els.kickerText.textContent = `Counting Down To January 1, ${state.targetYear}`;
+          els.targetDesc.textContent = `Local Midnight (${tz})`;
+        }
+
+        // Always keep exact requested post-countdown banner text
+        els.bannerTitle.textContent = POST_COUNTDOWN_TEXT;
+      }
+
+      function setZone(zone) {
+        state.zone = zone;
+        state.reachedMidnight = false;
+        els.zoneButtons.forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(btn.dataset.zone === zone));
+        });
+        const isCustom = zone === 'custom';
+        els.customRow.classList.toggle('active', isCustom);
+        if (isCustom && !state.customMs) {
+          state.customMs = Date.now() + 90 * 1000;
+          els.customInput.value = formatLocalDatetime(state.customMs);
+        }
+        computeTarget();
+        updateBanner();
+        updateCountdown();
+      }
+
+      function updateBanner() {
+        const show = state.reachedMidnight || state.previewMidnight;
+        els.banner.classList.toggle('active', show);
+        els.bannerTitle.textContent = POST_COUNTDOWN_TEXT;
+        els.bannerTag.textContent = state.previewMidnight && !state.reachedMidnight
+          ? 'Celebration Preview · Happy New Year 2027'
+          : 'Midnight Celebration · Happy New Year 2027';
+      }
+
+      function updateCountdown() {
+        try {
+          const diff = state.targetMs - Date.now();
+          if (diff <= 0) {
+            els.days.textContent = '00';
+            els.hours.textContent = '00';
+            els.minutes.textContent = '00';
+            els.seconds.textContent = '00';
+            if (!state.reachedMidnight) {
+              state.reachedMidnight = true;
+              updateBanner();
+              fx.launchSalvo(6);
+              audio.fanfare();
+            }
+            return;
+          }
+
+          state.reachedMidnight = false;
+          updateBanner();
+
+          const totalSec = Math.floor(diff / 1000);
+          if (totalSec <= 10 && totalSec >= 1 && totalSec !== state.lastBeepSecond) {
+            state.lastBeepSecond = totalSec;
+            audio.tick(totalSec === 1);
+          } else if (totalSec > 10) {
+            state.lastBeepSecond = null;
+          }
+
+          const d = Math.floor(totalSec / 86400);
+          const hRem = Math.floor((totalSec % 86400) / 3600);
+          const mRem = Math.floor((totalSec % 3600) / 60);
+          const sRem = totalSec % 60;
+
+          const sText = String(sRem).padStart(2, '0');
+          els.days.textContent = String(d).padStart(2, '0');
+          els.hours.textContent = String(hRem).padStart(2, '0');
+          els.minutes.textContent = String(mRem).padStart(2, '0');
+          els.seconds.textContent = sText;
+
+          if (sText !== state.lastSecondText) {
+            state.lastSecondText = sText;
+            els.cardSeconds.classList.add('pulse');
+            setTimeout(() => els.cardSeconds.classList.remove('pulse'), 160);
+          }
+        } catch (err) {
+          showFallbackError('Countdown update error: ' + (err && err.message ? err.message : 'unknown'));
+        }
+      }
+
+      function copyShareLink() {
+        let shareUrl = window.location.href;
+        try {
+          const u = new URL(window.location.href);
+          u.searchParams.set('zone', state.zone);
+          if (state.zone === 'custom' && state.customMs) {
+            u.searchParams.set('custom', String(state.customMs));
+          } else {
+            u.searchParams.delete('custom');
+          }
+          shareUrl = u.toString();
+        } catch (_) {}
+
+        if (navigator.clipboard && window.isSecureContext) {
+          navigator.clipboard.writeText(shareUrl).then(
+            () => showToast('Share link copied!'),
+            () => fallbackCopy(shareUrl)
+          );
+        } else {
+          fallbackCopy(shareUrl);
+        }
+      }
+
+      function fallbackCopy(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Share link copied!');
+        } catch (_) {
+          showToast('Copy not supported here');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // Event wiring
+      els.canvas.addEventListener('pointerdown', (e) => {
+        fx.launchAt(e.clientX, e.clientY);
+      });
+
+      els.launchBtn.addEventListener('click', () => fx.launchSalvo(4));
+
+      els.previewBtn.addEventListener('click', () => {
+        state.previewMidnight = !state.previewMidnight;
+        els.previewBtn.setAttribute('aria-pressed', String(state.previewMidnight));
+        updateBanner();
+        if (state.previewMidnight) {
+          fx.launchSalvo(5);
+          audio.fanfare();
+        }
+      });
+
+      els.shareBtn.addEventListener('click', copyShareLink);
+
+      els.soundBtn.addEventListener('click', () => {
+        audio.setSound(!state.soundOn);
+        showToast(state.soundOn ? 'Sound enabled' : 'Sound muted');
+      });
+
+      els.volumeSlider.addEventListener('input', (e) => {
+        const v = Number(e.target.value) / 100;
+        audio.setVolume(v);
+        if (v > 0 && !state.soundOn) audio.setSound(true);
+      });
+
+      els.padBtn.addEventListener('click', () => {
+        audio.setPad(!state.padOn);
+        showToast(state.padOn ? 'Ambient pad on' : 'Ambient pad off');
+      });
+
+      els.testAudioBtn.addEventListener('click', () => {
+        audio.demo();
+        showToast('Playing audio test');
+      });
+
+      els.zoneButtons.forEach((btn) => {
+        btn.addEventListener('click', () => setZone(btn.dataset.zone));
+      });
+
+      els.customInput.addEventListener('change', (e) => {
+        const ms = new Date(e.target.value).getTime();
+        if (Number.isFinite(ms)) {
+          state.customMs = ms;
+          state.reachedMidnight = false;
+          computeTarget();
+          updateCountdown();
+        }
+      });
+
+      // Restore volume and URL params
+      const savedVol = Number(storage.get('ny_vol'));
+      if (Number.isFinite(savedVol) && savedVol >= 0 && savedVol <= 100) {
+        state.volume = savedVol / 100;
+        els.volumeSlider.value = String(savedVol);
+      }
+      audio.setVolume(state.volume);
+
+      let initialZone = 'local';
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const z = params.get('zone');
+        if (z === 'local' || z === 'ist' || z === 'utc' || z === 'custom') {
+          initialZone = z;
+        }
+        const customParam = Number(params.get('custom'));
+        if (Number.isFinite(customParam) && customParam > 0) {
+          state.customMs = customParam;
+          els.customInput.value = formatLocalDatetime(customParam);
+        }
+      } catch (_) {}
+
+      setZone(initialZone);
+      setInterval(updateCountdown, 250);
+    })();
+  </script>
+</body>
+</html>
